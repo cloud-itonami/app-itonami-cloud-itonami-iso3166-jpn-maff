@@ -1,0 +1,709 @@
+;; Regulatory source register for JPN-MAFF food-safety & JAS-certification
+;; compliance.
+;;
+;; README.md says: "Every regulatory claim must cite the official MAFF source."
+;; docs/operator-guide.md requires "clear provenance (official MAFF source
+;; citation) for every requirement surfaced". docs/business-model.md makes a
+;; fabricated regulatory claim a HARD hold that "must be corrected against a
+;; cited MAFF source first".
+;;
+;; Until this file existed there was no such list. Three documents required a
+;; citation against a set that did not exist, so no claim in this repository
+;; could be traced to anything, and nothing could tell a real citation from an
+;; invented one. This is that list.
+;;
+;; Shape is tx-data (a vector of entity maps), like every other EDN corpus in
+;; this workspace, so it loads with
+;;   (d/transact conn (edn/read-string (slurp "facts.edn")))
+;; :source/id is the join key. A law not in this table has NO spec-basis for
+;; this repository -- extend the table, never invent an id or a URL.
+;;
+;; VERIFIED BY `nbb scripts/verify-facts.cljs`, which re-fetches every entry
+;; from the live authority. Each entry carries a :source/verify tag naming
+;; WHICH check establishes it. The checks are not interchangeable, and the
+;; reasons are the main thing this file has to teach.
+;;
+;; ── THIS MINISTRY'S SITE ANSWERS 403 FOR A PAGE THAT DOES NOT EXIST
+;;
+;; Not 404. Measured 2026-08-27: https://www.maff.go.jp/no-such-page-zzz999.html
+;; answers HTTP 403 with a 32,176-byte body titled
+;; "ご指定のページは見つかりませんでした。：農林水産省". www.caa.go.jp does the
+;; same, with its own wording.
+;;
+;; That collides with a hazard this repository family has already been bitten
+;; by from the other side. A 403 from a go.jp host is ALSO what a blocked
+;; client looks like: www.mofa.go.jp answers 403 to curl over both HTTP/2 and
+;; HTTP/1.1 while answering 200 to fetch at the same moment, because the block
+;; is on the TLS fingerprint. So on these hosts one status code carries two
+;; opposite meanings -- "your citation is dead" and "your verifier is blind" --
+;; and reporting the second as the first would file a live authority as a
+;; register error.
+;;
+;; The verifier separates them by measuring both at once: for each host it
+;; fetches a path that does not exist AND a path that does, from the same
+;; client in the same run. 403-then-200 means the host refuses unknown paths
+;; and the register can be checked. 403-then-403 means this client is being
+;; refused outright, and the run REFUSES (exit 2) rather than reporting the
+;; register wrong. :host/known-real-path is what makes that separable, and it
+;; is why these entities carry one.
+;;
+;; ── A NEEDLE THAT IS ON THE MISSING-PAGE BODY IS NOT A NEEDLE
+;;
+;; www.maff.go.jp's 403 body is a full ~3,000-character page with site chrome
+;; attached. Measured present ON THAT BODY, for a URL that does not exist:
+;;
+;;   農林水産省   JAS   日本農林規格   食品表示   霞が関
+;;   100-8950   03-3502-8111   申請   トレーサビリティ   調達情報   入札
+;;
+;; So "fetch the JAS page and look for 日本農林規格" passes on a page that is
+;; not there -- and so does "confirm the HQ contact by looking for the
+;; postcode", because 100-8950 and 03-3502-8111 are exactly what
+;; organization.edn asserts. The obvious sentinel for almost every claim this
+;; repository makes is on the missing-page body.
+;;
+;; The verifier does not leave that to whoever writes the next entry. It
+;; fetches each host's missing-page body once per run and FAILS any
+;; :page/must-contain string found on it, with reason :chrome-needle, before
+;; the page is fetched at all. A needle that cannot discriminate is a finding,
+;; not a detail.
+;;
+;; Consequence worth stating plainly: https://www.maff.go.jp/ carries NO
+;; discriminating body string at all -- every candidate tested was on the
+;; missing-page body -- so it is :page-identity and claims nothing about its
+;; text. That is the honest ceiling for that page, not an omission.
+;;
+;; ── laws.e-gov.go.jp CANNOT BE CHECKED AS A PAGE AT ALL
+;;
+;; Measured 2026-08-27 with this repository's own core statute:
+;; /law/325AC0000000175 (the JAS Act, real) and /law/999ZZ9999999999
+;; (invented) both answer HTTP 200, at the requested URL with no redirect,
+;; with 696-byte bodies and the identical title "e-Gov 法令検索". Status,
+;; final URL and title all agree between a real citation and a fabricated one.
+;;
+;; So the host is declared :indistinguishable, page checks on it are REFUSED,
+;; and every statute is resolved through the law API instead. The
+;; indistinguishability is re-measured every run; if the host ever starts
+;; telling the two apart, this rule has expired and that is what notices.
+;;
+;; ── A REPEALED ACT ANSWERS EXACTLY LIKE A LIVE ONE
+;;
+;; 主要農作物種子法 (昭和二十七年法律第百三十一号) governed seed production
+;; for the staple crops for 66 years and was REPEALED on 2018-04-01. Ask the
+;; law API about it today and it answers total_count 1, with the title and the
+;; law number matching what a citer would have written down. A verifier
+;; comparing only title and number reports PASS for a statute that has not
+;; existed since 2018 -- in this repository's own policy area, for exactly the
+;; kind of agricultural-standards claim it advises on.
+;;
+;; The distinguishing fields are repeal_status / repeal_date, declared per
+;; entry and re-measured here. It is deliberately NOT remain_in_force: that
+;; field reads like the answer and is not. Measured on the JAS Act itself,
+;; live and in force, remain_in_force is false -- the same value the repealed
+;; seed Act carries. Keying on it would mark every live statute in this
+;; register dead.
+;;
+;; 主要農作物種子法 is carried below as :repealed-statute so it cannot be read
+;; as citable, and so the repeal check has a real negative control to drive
+;; instead of a fabricated one.
+;;
+;; ── LAW IDS ARE NOT DERIVABLE AND WERE NOT GUESSED
+;;
+;; Every id below was resolved through the API, because the format does not
+;; follow from the law number. Measured: the feed-safety Act is
+;; 328AC1000000035, not 328AC0000000035; the repealed seed Act is
+;; 327AC1000000131, not 327AC0000000131 (which returns total_count 0); the
+;; 1947 budget-and-accounts order is 322IO0000000165, not 322CO0000000165 --
+;; 勅令 is IO, not CO. Three ids in one register that a reasonable derivation
+;; gets wrong.
+;;
+;; ── WHAT :source/covers CLAIMS, AND WHERE IT STOPS
+;;
+;; Claims stop at the level actually checked: law identity and status for
+;; statutes, and for pages the title and the body strings read on 2026-08-27.
+;; No article text is asserted, because no article text was read.
+;;
+;; ── ONE CORRECTION TO THIS REPOSITORY'S OWN FRAMING
+;;
+;; README.md and docs/business-model.md describe "food-safety classification
+;; and labeling requirements MAFF administers". For labeling that is not
+;; accurate as written, and the register says so rather than restating it:
+;; 食品表示法 (425AC0000000070) is administered by the Consumer Affairs Agency,
+;; not by MAFF. MAFF's role is real but derived -- it is delegated inspection
+;; and reporting powers under 平成二十七年政令第六十八号, and joint issuance of
+;; the labeling ordinance 平成二十七年内閣府・農林水産省令第二号. All three
+;; instruments are below, and the authority's own labeling portal
+;; (www.caa.go.jp) is carried as a source so the boundary is checkable rather
+;; than asserted. An operator told "MAFF administers food labeling" would file
+;; with the wrong agency.
+
+[
+ ;; ── What this register does not cover ──────────────────────────────────────
+ {:source/id "register.coverage"
+  :source/kind :coverage
+  :coverage/entries 28
+  :coverage/by-verify {:e-gov-law-id 16 :page-identity 2 :page-text 10}
+  :coverage/measured-at "2026-08-27"
+  :coverage/excludes
+  #{;; Article text. Nothing below asserts what any provision SAYS -- only
+    ;; that the instrument exists, is identified as written, and is in the
+    ;; force-status declared. A requirement checklist built on this register
+    ;; still has to read the provision.
+    :article-text
+    ;; Prefectural and municipal instruments. JAS certification is national,
+    ;; but public-sector food-service procurement is very often run by a
+    ;; prefecture or a city under its own rules, and none of those are here.
+    :subnational-instruments
+    ;; The JAS standards themselves (individual 日本農林規格). The Act, the
+    ;; Order, the Ordinance and the certification-body list are below; the
+    ;; several hundred individual commodity standards are not.
+    :individual-jas-standards
+    ;; MHLW food-hygiene instruments (食品衛生法 and its ordinances). They
+    ;; bear on any food supplier but they are a different ministry's, and
+    ;; this register does not carry a source for them.
+    :mhlw-food-hygiene
+    ;; Anything about a named certification body's current registration
+    ;; status. The MAFF list page is cited; whether a given body is still
+    ;; registered today is not established by citing the page.
+    :certification-body-status}}
+
+ ;; ── Host behaviour the page checks rest on ─────────────────────────────────
+ ;; Re-measured every run. Every :page-* entry below is only as good as these.
+
+ {:source/id "host.maff"
+  :source/kind :host-behaviour
+  :host/name "www.maff.go.jp"
+  :host/missing-path :refuses-with-403
+  :host/missing-status 403
+  :host/missing-title "ご指定のページは見つかりませんでした。：農林水産省"
+  :host/known-real-path "/j/jas/index.html"
+  :source/retrieved-at "2026-08-27"
+  :source/note "403, not 404, for a path that does not exist. The same client
+                gets 200 for :host/known-real-path in the same run, which is
+                what distinguishes 'this page is gone' from 'this client is
+                blocked' -- a distinction that matters on go.jp hosts, where a
+                403 to one HTTP client and a 200 to another at the same moment
+                has actually been measured in this repository family."}
+
+ {:source/id "host.caa"
+  :source/kind :host-behaviour
+  :host/name "www.caa.go.jp"
+  :host/missing-path :refuses-with-403
+  :host/missing-status 403
+  :host/missing-title "お探しのページが見つかりません。 | 消費者庁"
+  :host/known-real-path "/policies/policy/food_labeling/"
+  :source/retrieved-at "2026-08-27"
+  :source/note "Same 403-for-missing behaviour as MAFF, different wording.
+                Carried because the labeling boundary below is checked against
+                this host, and a page check is worth nothing without knowing
+                what the host does with a path it does not have."}
+
+ {:source/id "host.laws-e-gov"
+  :source/kind :host-behaviour
+  :host/name "laws.e-gov.go.jp"
+  :host/missing-path :indistinguishable
+  :host/known-real-path "/law/325AC0000000175"
+  :source/retrieved-at "2026-08-27"
+  :source/note "A real law path and an invented one agree on status (200),
+                final URL (no redirect) and title (\"e-Gov 法令検索\"), with
+                696-byte bodies. There is nothing left for a page check to
+                compare, so page checks on this host are REFUSED and statutes
+                are resolved through the API. Re-measured every run against
+                this repository's own core statute; if the host ever starts
+                discriminating, that is the check which notices."}
+
+ ;; ── The Act this repository is named after ─────────────────────────────────
+
+ {:source/id "law.jas-act"
+  :source/kind :statute
+  :source/title "日本農林規格等に関する法律"
+  :source/publisher "e-Gov 法令検索 (Digital Agency)"
+  :source/url "https://laws.e-gov.go.jp/law/325AC0000000175"
+  :source/verify :e-gov-law-id
+  :egov/law-id "325AC0000000175"
+  :egov/law-title "日本農林規格等に関する法律"
+  :egov/law-num "昭和二十五年法律第百七十五号"
+  :egov/repeal-status "None"
+  :egov/revision-status "CurrentEnforced"
+  :law/in-force true
+  :source/retrieved-at "2026-08-27"
+  :source/covers #{:jas-certification :jas-standards :agency-mandate}
+  :source/note "The JAS Act. Everything this repository offers on the
+                certification side rests on this instrument. Renamed from
+                農林物資の規格化等に関する法律 in 2017 -- the rename kept the
+                same law id, which is why a title-only check is not enough
+                even for a live statute."}
+
+ {:source/id "law.jas-order"
+  :source/kind :statute
+  :source/title "日本農林規格等に関する法律施行令"
+  :source/publisher "e-Gov 法令検索 (Digital Agency)"
+  :source/url "https://laws.e-gov.go.jp/law/326CO0000000291"
+  :source/verify :e-gov-law-id
+  :egov/law-id "326CO0000000291"
+  :egov/law-title "日本農林規格等に関する法律施行令"
+  :egov/law-num "昭和二十六年政令第二百九十一号"
+  :egov/repeal-status "None"
+  :egov/revision-status "CurrentEnforced"
+  :law/in-force true
+  :source/retrieved-at "2026-08-27"
+  :source/covers #{:jas-certification}}
+
+ {:source/id "law.jas-ordinance-maff"
+  :source/kind :statute
+  :source/title "農林水産省関係日本農林規格等に関する法律施行規則"
+  :source/publisher "e-Gov 法令検索 (Digital Agency)"
+  :source/url "https://laws.e-gov.go.jp/law/325M50010000062"
+  :source/verify :e-gov-law-id
+  :egov/law-id "325M50010000062"
+  :egov/law-title "農林水産省関係日本農林規格等に関する法律施行規則"
+  :egov/law-num "昭和二十五年農林省令第六十二号"
+  :egov/repeal-status "None"
+  :egov/revision-status "CurrentEnforced"
+  :law/in-force true
+  :source/retrieved-at "2026-08-27"
+  :source/covers #{:jas-certification}
+  :source/note "The MAFF-issued ordinance under the JAS Act -- the level at
+                which application procedure actually lives."}
+
+ ;; ── Food labeling: whose Act it is, and where MAFF's power comes from ──────
+ ;; Read the header note. This repository's own README describes labeling as
+ ;; something MAFF administers. These three entries are what is actually true.
+
+ {:source/id "law.food-labeling-act"
+  :source/kind :statute
+  :source/title "食品表示法"
+  :source/publisher "e-Gov 法令検索 (Digital Agency)"
+  :source/url "https://laws.e-gov.go.jp/law/425AC0000000070"
+  :source/verify :e-gov-law-id
+  :egov/law-id "425AC0000000070"
+  :egov/law-title "食品表示法"
+  :egov/law-num "平成二十五年法律第七十号"
+  :egov/repeal-status "None"
+  :egov/revision-status "CurrentEnforced"
+  :law/in-force true
+  :source/retrieved-at "2026-08-27"
+  :source/covers #{:food-labeling}
+  :source/administered-by "消費者庁 (Consumer Affairs Agency) -- NOT MAFF"
+  :source/note "Carried in a MAFF register because this repository advises on
+                labeling, and the first thing an adviser has to get right is
+                that this is not MAFF's Act. MAFF's involvement is delegated
+                and joint, via the two instruments below."}
+
+ {:source/id "law.food-labeling-delegation-order"
+  :source/kind :statute
+  :source/title "食品表示法第十五条の規定による権限の委任等に関する政令"
+  :source/publisher "e-Gov 法令検索 (Digital Agency)"
+  :source/url "https://laws.e-gov.go.jp/law/427CO0000000068"
+  :source/verify :e-gov-law-id
+  :egov/law-id "427CO0000000068"
+  :egov/law-title "食品表示法第十五条の規定による権限の委任等に関する政令"
+  :egov/law-num "平成二十七年政令第六十八号"
+  :egov/repeal-status "None"
+  :egov/revision-status "CurrentEnforced"
+  :law/in-force true
+  :source/retrieved-at "2026-08-27"
+  :source/covers #{:food-labeling :agency-mandate}
+  :source/note "The delegation instrument. This is the concrete answer to
+                'what is MAFF's role in food labeling' -- a delegated power
+                under the CAA's Act, not administration of it."}
+
+ {:source/id "law.food-labeling-joint-ordinance"
+  :source/kind :statute
+  :source/title "食品表示法第六条第一項の内閣府令・農林水産省令で定める表示事項及び遵守事項並びに同法第十二条第一項の規定に基づく申出の手続を定める命令"
+  :source/publisher "e-Gov 法令検索 (Digital Agency)"
+  :source/url "https://laws.e-gov.go.jp/law/427M60000202002"
+  :source/verify :e-gov-law-id
+  :egov/law-id "427M60000202002"
+  :egov/law-title "食品表示法第六条第一項の内閣府令・農林水産省令で定める表示事項及び遵守事項並びに同法第十二条第一項の規定に基づく申出の手続を定める命令"
+  :egov/law-num "平成二十七年内閣府・農林水産省令第二号"
+  :egov/repeal-status "None"
+  :egov/revision-status "CurrentEnforced"
+  :law/in-force true
+  :source/retrieved-at "2026-08-27"
+  :source/covers #{:food-labeling}
+  :source/note "Jointly issued by the Cabinet Office and MAFF -- MAFF's name
+                is on the labeling ordinance, which is the grain of truth
+                behind the README's wording."}
+
+ ;; ── Traceability: the two Acts a food supplier under contract actually hits ─
+
+ {:source/id "law.rice-traceability"
+  :source/kind :statute
+  :source/title "米穀等の取引等に係る情報の記録及び産地情報の伝達に関する法律"
+  :source/publisher "e-Gov 法令検索 (Digital Agency)"
+  :source/url "https://laws.e-gov.go.jp/law/421AC0000000026"
+  :source/verify :e-gov-law-id
+  :egov/law-id "421AC0000000026"
+  :egov/law-title "米穀等の取引等に係る情報の記録及び産地情報の伝達に関する法律"
+  :egov/law-num "平成二十一年法律第二十六号"
+  :egov/repeal-status "None"
+  :egov/revision-status "CurrentEnforced"
+  :law/in-force true
+  :source/retrieved-at "2026-08-27"
+  :source/covers #{:traceability :record-keeping}
+  :source/note "米トレーサビリティ法. Directly load-bearing for the
+                school-meal and institutional food-service supply this
+                blueprint names as its customer."}
+
+ {:source/id "law.cattle-traceability"
+  :source/kind :statute
+  :source/title "牛の個体識別のための情報の管理及び伝達に関する特別措置法"
+  :source/publisher "e-Gov 法令検索 (Digital Agency)"
+  :source/url "https://laws.e-gov.go.jp/law/415AC0000000072"
+  :source/verify :e-gov-law-id
+  :egov/law-id "415AC0000000072"
+  :egov/law-title "牛の個体識別のための情報の管理及び伝達に関する特別措置法"
+  :egov/law-num "平成十五年法律第七十二号"
+  :egov/repeal-status "None"
+  :egov/revision-status "CurrentEnforced"
+  :law/in-force true
+  :source/retrieved-at "2026-08-27"
+  :source/covers #{:traceability :record-keeping}
+  :source/note "牛トレーサビリティ法."}
+
+ ;; ── Production-input safety ────────────────────────────────────────────────
+
+ {:source/id "law.feed-safety"
+  :source/kind :statute
+  :source/title "飼料の安全性の確保及び品質の改善に関する法律"
+  :source/publisher "e-Gov 法令検索 (Digital Agency)"
+  :source/url "https://laws.e-gov.go.jp/law/328AC1000000035"
+  :source/verify :e-gov-law-id
+  :egov/law-id "328AC1000000035"
+  :egov/law-title "飼料の安全性の確保及び品質の改善に関する法律"
+  :egov/law-num "昭和二十八年法律第三十五号"
+  :egov/repeal-status "None"
+  :egov/revision-status "CurrentEnforced"
+  :law/in-force true
+  :source/retrieved-at "2026-08-27"
+  :source/covers #{:food-safety}
+  :source/note "Id is 328AC1000000035. Deriving it from the law number gives
+                328AC0000000035, which returns total_count 0."}
+
+ {:source/id "law.agricultural-chemicals"
+  :source/kind :statute
+  :source/title "農薬取締法"
+  :source/publisher "e-Gov 法令検索 (Digital Agency)"
+  :source/url "https://laws.e-gov.go.jp/law/323AC0000000082"
+  :source/verify :e-gov-law-id
+  :egov/law-id "323AC0000000082"
+  :egov/law-title "農薬取締法"
+  :egov/law-num "昭和二十三年法律第八十二号"
+  :egov/repeal-status "None"
+  :egov/revision-status "CurrentEnforced"
+  :law/in-force true
+  :source/retrieved-at "2026-08-27"
+  :source/covers #{:food-safety}}
+
+ ;; ── Policy frame and staple supply ─────────────────────────────────────────
+
+ {:source/id "law.food-agriculture-basic-act"
+  :source/kind :statute
+  :source/title "食料・農業・農村基本法"
+  :source/publisher "e-Gov 法令検索 (Digital Agency)"
+  :source/url "https://laws.e-gov.go.jp/law/411AC0000000106"
+  :source/verify :e-gov-law-id
+  :egov/law-id "411AC0000000106"
+  :egov/law-title "食料・農業・農村基本法"
+  :egov/law-num "平成十一年法律第百六号"
+  :egov/repeal-status "None"
+  :egov/revision-status "CurrentEnforced"
+  :law/in-force true
+  :source/retrieved-at "2026-08-27"
+  :source/covers #{:agency-mandate}
+  :source/note "The policy frame MAFF operates under. Note for anyone
+                extending this register: the Act it replaced, 農業基本法
+                (昭和三十六年法律第百二十七号), is not retrievable from this
+                API at all -- neither by title nor by any id tried. Absence
+                from the API is not evidence that a repealed instrument never
+                existed."}
+
+ {:source/id "law.staple-food-act"
+  :source/kind :statute
+  :source/title "主要食糧の需給及び価格の安定に関する法律"
+  :source/publisher "e-Gov 法令検索 (Digital Agency)"
+  :source/url "https://laws.e-gov.go.jp/law/406AC0000000113"
+  :source/verify :e-gov-law-id
+  :egov/law-id "406AC0000000113"
+  :egov/law-title "主要食糧の需給及び価格の安定に関する法律"
+  :egov/law-num "平成六年法律第百十三号"
+  :egov/repeal-status "None"
+  :egov/revision-status "CurrentEnforced"
+  :law/in-force true
+  :source/retrieved-at "2026-08-27"
+  :source/covers #{:staple-supply}
+  :source/note "食糧法."}
+
+ {:source/id "law.plant-variety-protection"
+  :source/kind :statute
+  :source/title "種苗法"
+  :source/publisher "e-Gov 法令検索 (Digital Agency)"
+  :source/url "https://laws.e-gov.go.jp/law/410AC0000000083"
+  :source/verify :e-gov-law-id
+  :egov/law-id "410AC0000000083"
+  :egov/law-title "種苗法"
+  :egov/law-num "平成十年法律第八十三号"
+  :egov/repeal-status "None"
+  :egov/revision-status "CurrentEnforced"
+  :law/in-force true
+  :source/retrieved-at "2026-08-27"
+  :source/covers #{:plant-variety}
+  :source/note "Live, and NOT the repealed seed Act below. A supplier
+                question about seed obligations can land on either; they are
+                different instruments with different force status."}
+
+ ;; ── The negative control: a repealed Act from this very policy area ────────
+
+ {:source/id "law.repealed-seeds-act"
+  :source/kind :repealed-statute
+  :source/title "主要農作物種子法"
+  :source/publisher "e-Gov 法令検索 (Digital Agency)"
+  :source/url "https://laws.e-gov.go.jp/law/327AC1000000131"
+  :source/verify :e-gov-law-id
+  :egov/law-id "327AC1000000131"
+  :egov/law-title "主要農作物種子法"
+  :egov/law-num "昭和二十七年法律第百三十一号"
+  :egov/repeal-status "Repeal"
+  :egov/repeal-date "2018-04-01"
+  :egov/revision-status "Repeal"
+  :law/in-force false
+  :source/retrieved-at "2026-08-27"
+  :source/covers #{:negative-control}
+  :source/note "NOT CITABLE. Repealed 2018-04-01, after 66 years in force.
+                Carried on purpose: the API still answers total_count 1 for
+                it with the title and law number a citer would have written
+                down, so it is the real thing the repeal check exists to
+                catch. The self-test drives THIS entry, declared in force,
+                with title and number left correct -- so only the repeal field
+                can catch it. Measured: its remain_in_force is false, and so
+                is the live JAS Act's, which is why that field is not used."}
+
+ ;; ── Public procurement: the contract this blueprint's customer is bidding on ─
+
+ {:source/id "law.accounts-act"
+  :source/kind :statute
+  :source/title "会計法"
+  :source/publisher "e-Gov 法令検索 (Digital Agency)"
+  :source/url "https://laws.e-gov.go.jp/law/322AC0000000035"
+  :source/verify :e-gov-law-id
+  :egov/law-id "322AC0000000035"
+  :egov/law-title "会計法"
+  :egov/law-num "昭和二十二年法律第三十五号"
+  :egov/repeal-status "None"
+  :egov/revision-status "CurrentEnforced"
+  :law/in-force true
+  :source/retrieved-at "2026-08-27"
+  :source/covers #{:public-procurement}
+  :source/note "The Act national procurement runs under. This blueprint's
+                customer is bidding for a public-sector food-service
+                contract, so the procurement side is as load-bearing as the
+                JAS side."}
+
+ {:source/id "law.budget-accounts-order"
+  :source/kind :statute
+  :source/title "予算決算及び会計令"
+  :source/publisher "e-Gov 法令検索 (Digital Agency)"
+  :source/url "https://laws.e-gov.go.jp/law/322IO0000000165"
+  :source/verify :e-gov-law-id
+  :egov/law-id "322IO0000000165"
+  :egov/law-title "予算決算及び会計令"
+  :egov/law-num "昭和二十二年勅令第百六十五号"
+  :egov/repeal-status "None"
+  :egov/revision-status "CurrentEnforced"
+  :law/in-force true
+  :source/retrieved-at "2026-08-27"
+  :source/covers #{:public-procurement}
+  :source/note "勅令, so the id segment is IO and not CO. 322CO0000000165
+                returns total_count 0 -- and the /law/ URL for it still
+                answers 200, which is why this register resolves statutes
+                through the API."}
+
+ ;; ── MAFF pages ─────────────────────────────────────────────────────────────
+
+ {:source/id "maff.official-site"
+  :source/kind :agency-portal
+  :source/title "農林水産省ホームページ"
+  :source/publisher "Ministry of Agriculture, Forestry and Fisheries"
+  :source/url "https://www.maff.go.jp/"
+  :source/verify :page-identity
+  :page/title "農林水産省ホームページ"
+  :page/charset "utf-8"
+  :source/retrieved-at "2026-08-27"
+  :source/covers #{:agency-identity}
+  :source/note "The same URL organization.edn asserts as :official-url. That
+                assertion had no verifier behind it until this file.
+                :page-identity and not :page-text on purpose: every candidate
+                body string tested (農林水産省, 白書, 報道発表) is also on this
+                host's missing-page body, so none of them would establish
+                anything. This page's title and address are what can honestly
+                be checked."}
+
+ {:source/id "maff.jas-top"
+  :source/kind :programme-portal
+  :source/title "JAS（Japanese Agricultural Standards、日本農林規格）"
+  :source/publisher "Ministry of Agriculture, Forestry and Fisheries"
+  :source/url "https://www.maff.go.jp/j/jas/index.html"
+  :source/verify :page-text
+  :page/title "JAS（Japanese Agricultural Standards、日本農林規格）：農林水産省"
+  :page/charset "utf-8"
+  :page/must-contain ["Japanese Agricultural Standards" "JAS制度" "登録認証機関" "有機JAS"]
+  :source/retrieved-at "2026-08-27"
+  :source/covers #{:jas-certification :jas-standards}
+  :source/note "日本農林規格 is deliberately NOT a needle here even though it
+                is in the page title: measured present on this host's
+                missing-page body, so it would pass for a page that is gone."}
+
+ {:source/id "maff.jas-top-unslashed"
+  :source/kind :programme-portal
+  :source/title "JAS top, reached without the trailing path segment"
+  :source/publisher "Ministry of Agriculture, Forestry and Fisheries"
+  :source/url "https://www.maff.go.jp/j/jas"
+  :source/verify :page-identity
+  :page/title "JAS（Japanese Agricultural Standards、日本農林規格）：農林水産省"
+  :page/charset "utf-8"
+  :page/redirects-to "https://www.maff.go.jp/j/jas/index.html"
+  :source/retrieved-at "2026-08-27"
+  :source/covers #{:jas-certification}
+  :source/note "Carried because the redirect is declared and therefore
+                checkable. Measured: /j/jas redirects to /j/jas/index.html,
+                while /j/jas/ (with the slash) does not redirect at all. A
+                2xx from somewhere other than where the register said is not
+                the cited page, and this entry is what gives the verifier a
+                real declared hop to test that rule against."}
+
+ {:source/id "maff.jas-certification-flow"
+  :source/kind :procedure-page
+  :source/title "申請手続の流れ"
+  :source/publisher "Ministry of Agriculture, Forestry and Fisheries"
+  :source/url "https://www.maff.go.jp/j/jas/jas_certification_flow.html"
+  :source/verify :page-text
+  :page/title "申請手続の流れ：農林水産省"
+  :page/charset "utf-8"
+  :page/must-contain ["登録認証機関" "認証"]
+  :source/retrieved-at "2026-08-27"
+  :source/covers #{:jas-certification}
+  :source/note "The source behind this blueprint's 'JAS certification
+                eligibility navigation and application checklist' offer.
+                申請 is not a needle despite being the subject of the page --
+                it is on this host's missing-page body."}
+
+ {:source/id "maff.jas-certification-bodies"
+  :source/kind :registry-page
+  :source/title "申請先の機関（登録認証機関等）"
+  :source/publisher "Ministry of Agriculture, Forestry and Fisheries"
+  :source/url "https://www.maff.go.jp/j/jas/jas_certification_organization.html"
+  :source/verify :page-text
+  :page/title "申請先の機関（登録認証機関等）：農林水産省"
+  :page/charset "utf-8"
+  :page/must-contain ["登録認証機関" "登録番号" "認証機関"]
+  :source/retrieved-at "2026-08-27"
+  :source/covers #{:jas-certification}
+  :source/note "Where an applicant actually applies -- JAS certification is
+                granted by registered certification bodies, not by MAFF
+                directly. Citing this page establishes that the list exists
+                and is published here; it does NOT establish any particular
+                body's current registration (see :coverage/excludes)."}
+
+ {:source/id "maff.jas-organic"
+  :source/kind :programme-portal
+  :source/title "有機食品の検査認証制度"
+  :source/publisher "Ministry of Agriculture, Forestry and Fisheries"
+  :source/url "https://www.maff.go.jp/j/jas/jas_kikaku/yuuki.html"
+  :source/verify :page-text
+  :page/title "有機食品の検査認証制度：農林水産省"
+  :page/charset "utf-8"
+  :page/must-contain ["有機JAS" "有機農産物" "登録認証機関" "有機食品"]
+  :source/retrieved-at "2026-08-27"
+  :source/covers #{:jas-certification}}
+
+ {:source/id "maff.consumer-safety"
+  :source/kind :policy-portal
+  :source/title "消費・安全"
+  :source/publisher "Ministry of Agriculture, Forestry and Fisheries"
+  :source/url "https://www.maff.go.jp/j/syouan/index.html"
+  :source/verify :page-text
+  :page/title "消費・安全：農林水産省"
+  :page/charset "utf-8"
+  :page/must-contain ["消費・安全" "リスク管理" "食中毒"]
+  :source/retrieved-at "2026-08-27"
+  :source/covers #{:food-safety :agency-mandate}
+  :source/note "食品の安全 is not a needle -- measured on this host's
+                missing-page body."}
+
+ {:source/id "maff.traceability-index"
+  :source/kind :policy-portal
+  :source/title "トレーサビリティ関係"
+  :source/publisher "Ministry of Agriculture, Forestry and Fisheries"
+  :source/url "https://www.maff.go.jp/j/syouan/seisaku/trace/index.html"
+  :source/verify :page-text
+  :page/title "トレーサビリティ関係：農林水産省"
+  :page/charset "utf-8"
+  :page/must-contain ["食品トレーサビリティ" "トレーサビリティ関係"]
+  :source/retrieved-at "2026-08-27"
+  :source/covers #{:traceability}
+  :source/note "Bare トレーサビリティ and 米トレーサビリティ are both on this
+                host's missing-page body, so the needles here are the longer
+                forms that are not."}
+
+ {:source/id "maff.rice-traceability-overview"
+  :source/kind :guidance-page
+  :source/title "米トレーサビリティ法の概要"
+  :source/publisher "Ministry of Agriculture, Forestry and Fisheries"
+  :source/url "https://www.maff.go.jp/j/syouan/keikaku/kome_toresa/index.html"
+  :source/verify :page-text
+  :page/title "米トレーサビリティ法の概要：農林水産省"
+  :page/charset "utf-8"
+  :page/must-contain ["米トレーサビリティ法" "産地情報の伝達" "取引等の記録" "米穀事業者"]
+  :source/retrieved-at "2026-08-27"
+  :source/covers #{:traceability :record-keeping}
+  :source/note "MAFF's own overview of law.rice-traceability. The statute is
+                established through the API; this page is the agency guidance
+                an operator is actually handed."}
+
+ {:source/id "maff.cattle-traceability-overview"
+  :source/kind :guidance-page
+  :source/title "牛・牛肉のトレーサビリティ"
+  :source/publisher "Ministry of Agriculture, Forestry and Fisheries"
+  :source/url "https://www.maff.go.jp/j/syouan/tikusui/trace/index.html"
+  :source/verify :page-text
+  :page/title "牛・牛肉のトレーサビリティ：農林水産省"
+  :page/charset "utf-8"
+  :page/must-contain ["個体識別番号" "牛トレーサビリティ" "耳標"]
+  :source/retrieved-at "2026-08-27"
+  :source/covers #{:traceability :record-keeping}}
+
+ {:source/id "maff.procurement"
+  :source/kind :procurement-portal
+  :source/title "調達情報・公表事項"
+  :source/publisher "Ministry of Agriculture, Forestry and Fisheries"
+  :source/url "https://www.maff.go.jp/j/supply/index.html"
+  :source/verify :page-text
+  :page/title "調達情報・公表事項：農林水産省"
+  :page/charset "utf-8"
+  :page/must-contain ["発注見通し" "入札公告等の情報" "発注予定業務事前説明会"]
+  :source/retrieved-at "2026-08-27"
+  :source/covers #{:public-procurement}
+  :source/note "Both 調達情報 and 入札 are on this host's missing-page body,
+                so the obvious needles for a procurement page are exactly the
+                ones that do not work. These three are page body text."}
+
+ ;; ── The labeling authority, so the boundary is checkable ───────────────────
+
+ {:source/id "caa.food-labeling"
+  :source/kind :agency-portal
+  :source/title "食品表示"
+  :source/publisher "消費者庁 (Consumer Affairs Agency)"
+  :source/url "https://www.caa.go.jp/policies/policy/food_labeling/"
+  :source/verify :page-text
+  :page/title "食品表示 | 消費者庁"
+  :page/charset "utf-8"
+  :page/must-contain ["食品表示法" "栄養成分表示" "機能性表示食品"]
+  :source/retrieved-at "2026-08-27"
+  :source/covers #{:food-labeling}
+  :source/note "Not a MAFF source, and in the register for exactly that
+                reason: this repository's README says MAFF administers food
+                labeling, and the authority that does is this one. Keeping
+                the boundary as a fetched source rather than a sentence means
+                a reader can check it. 消費者庁 itself is not a needle -- it
+                is on this host's missing-page body."}
+]
