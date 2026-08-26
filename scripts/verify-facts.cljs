@@ -32,7 +32,7 @@
 ;; ── ON THIS MINISTRY'S HOSTS, 403 MEANS TWO OPPOSITE THINGS
 ;;
 ;; This is the check this verifier exists for, and it is specific to where it
-;; runs. Measured 2026-08-27: www.maff.go.jp answers HTTP 403 -- not 404 --
+;; runs. Measured 2026-08-26: www.maff.go.jp answers HTTP 403 -- not 404 --
 ;; for a path that does not exist, with a 32,176-byte body titled
 ;; "ご指定のページは見つかりませんでした。：農林水産省". www.caa.go.jp does the
 ;; same in its own words.
