@@ -21,7 +21,7 @@
 - clear provenance (official MAFF source citation) for every
   requirement surfaced — the citable set is [`facts.edn`](../facts.edn),
   re-checkable against the live authorities with
-  `nbb scripts/verify-facts.cljk`. A requirement whose basis is not in that
+  `kbb --backend sci scripts/verify-facts.cljk`. A requirement whose basis is not in that
   register has no provenance, and note that 食品表示法 is the Consumer
   Affairs Agency's Act: for labeling, MAFF's authority is delegated and
   joint, not administrative
