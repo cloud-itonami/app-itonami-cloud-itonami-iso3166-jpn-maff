@@ -1,0 +1,122 @@
+; Pure Kotoba S-form Companion Ontology for cloud-itonami/app-itonami-cloud-itonami-iso3166-jpn-maff
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology cloud.itonami.mafffoodsafetycompliance.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:as-of "2026-12-15")
+  (:authority "cloud-itonami/app-itonami-cloud-itonami-iso3166-jpn-maff")
+  (:iri-base "https://itonami.cloud/ns/maff-food-safety-compliance#")
+
+  (class :maff-food-safety-compliance/OperatorEntity
+    (:extends [:kotoba/Resource])
+    (:implements [:maff-food-safety-compliance/DomainGovernedArtifact])
+    (:primary-key :maff-food-safety-compliance/entityId)
+    (:required [:maff-food-safety-compliance/entityId :maff-food-safety-compliance/legalName :maff-food-safety-compliance/corporateNumber :maff-food-safety-compliance/registrationDate :maff-food-safety-compliance/isPublicProcurementEligible :maff-food-safety-compliance/governorId])
+    (:invariant "An OperatorEntity must have a non-empty corporateNumber and isPublicProcurementEligible=true before being linked to any PublicProcurementCon")
+    (:meaning "Ensures that only entities with valid corporate registration and public procurement eligibility can be linked to MAFF-governed contracts."))
+
+  (class :maff-food-safety-compliance/FoodSafetyClassification
+    (:extends [:kotoba/Resource])
+    (:implements [:maff-food-safety-compliance/DomainGovernedArtifact])
+    (:primary-key :maff-food-safety-compliance/classificationId)
+    (:required [:maff-food-safety-compliance/classificationId :maff-food-safety-compliance/categoryCode :maff-food-safety-compliance/riskLevel :maff-food-safety-compliance/regulationEffectiveDate :maff-food-safety-compliance/isHazardAnalysisRequired :maff-food-safety-compliance/entityId])
+    (:invariant "A JasCertificationRecord with certificationStatus='active' must have an expiryDate in the future; records with status='expired' or 'revoked'")
+    (:meaning "Enforces the valid state transitions of JAS certification records."))
+
+  (class :maff-food-safety-compliance/JasCertificationRecord
+    (:extends [:kotoba/Resource])
+    (:implements [:maff-food-safety-compliance/DomainGovernedArtifact])
+    (:primary-key :maff-food-safety-compliance/certificationId)
+    (:required [:maff-food-safety-compliance/certificationId :maff-food-safety-compliance/jasStandardCode :maff-food-safety-compliance/certificationStatus :maff-food-safety-compliance/issuedDate :maff-food-safety-compliance/expiryDate :maff-food-safety-compliance/auditorOrganization :maff-food-safety-compliance/entityId])
+    (:invariant "A ComplianceGovernorRecord may oversee at most one active OperatorEntity engagement at a time, and engagementStartDate must precede engageme")
+    (:meaning "Constrains the scope of a Compliance Governor's oversight to ensure no conflicts of interest."))
+
+  (class :maff-food-safety-compliance/PublicProcurementContract
+    (:extends [:kotoba/Resource])
+    (:implements [:maff-food-safety-compliance/DomainGovernedArtifact])
+    (:primary-key :maff-food-safety-compliance/contractId)
+    (:required [:maff-food-safety-compliance/contractId :maff-food-safety-compliance/procurementAgency :maff-food-safety-compliance/contractValueYen :maff-food-safety-compliance/contractStartDate :maff-food-safety-compliance/contractEndDate :maff-food-safety-compliance/isComplianceVerified :maff-food-safety-compliance/entityId])
+    (:invariant "For every FoodSafetyClassification linked to an OperatorEntity, all RegulatoryRequirement records where isMandatory=true must be verified be")
+    (:meaning "Guarantees that all mandatory regulatory requirements are satisfied before contract activation."))
+
+  (class :maff-food-safety-compliance/ComplianceGovernorRecord
+    (:extends [:kotoba/Resource])
+    (:implements [:maff-food-safety-compliance/DomainGovernedArtifact])
+    (:primary-key :maff-food-safety-compliance/governorId)
+    (:required [:maff-food-safety-compliance/governorId :maff-food-safety-compliance/governorName :maff-food-safety-compliance/engagementStartDate :maff-food-safety-compliance/engagementEndDate :maff-food-safety-compliance/auditLedgerEntries :maff-food-safety-compliance/isEngagementActive])
+    (:invariant "Once a ComplianceGovernorRecord's auditLedgerEntries count is incremented, no prior entries may be modified or deleted; the count must be mo")
+    (:meaning "Ensures that audit ledger entries recorded by the Compliance Governor are immutable and tamper-evident."))
+
+  (class :maff-food-safety-compliance/RegulatoryRequirement
+    (:extends [:kotoba/Resource])
+    (:implements [:maff-food-safety-compliance/DomainGovernedArtifact])
+    (:primary-key :maff-food-safety-compliance/requirementId)
+    (:required [:maff-food-safety-compliance/requirementId :maff-food-safety-compliance/requirementText :maff-food-safety-compliance/legalBasis :maff-food-safety-compliance/enforcementDate :maff-food-safety-compliance/isMandatory :maff-food-safety-compliance/classificationId])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "A specific MAFF regulatory requirement or labeling obligation that must be satisfied for a product category or procurement contract."))
+
+  (relation :maff-food-safety-compliance/operatorHasFoodSafetyClassification
+    (:from :maff-food-safety-compliance/OperatorEntity)
+    (:to :maff-food-safety-compliance/FoodSafetyClassification)
+    (:foreign-key :maff-food-safety-compliance/entityId))
+
+  (relation :maff-food-safety-compliance/operatorHoldsJasCertification
+    (:from :maff-food-safety-compliance/OperatorEntity)
+    (:to :maff-food-safety-compliance/JasCertificationRecord)
+    (:foreign-key :maff-food-safety-compliance/entityId))
+
+  (relation :maff-food-safety-compliance/operatorSubjectToProcurementContract
+    (:from :maff-food-safety-compliance/OperatorEntity)
+    (:to :maff-food-safety-compliance/PublicProcurementContract)
+    (:foreign-key :maff-food-safety-compliance/entityId))
+
+  (relation :maff-food-safety-compliance/governorOverseesOperator
+    (:from :maff-food-safety-compliance/ComplianceGovernorRecord)
+    (:to :maff-food-safety-compliance/OperatorEntity)
+    (:foreign-key :maff-food-safety-compliance/governorId))
+
+  (relation :maff-food-safety-compliance/classificationImposesRequirement
+    (:from :maff-food-safety-compliance/FoodSafetyClassification)
+    (:to :maff-food-safety-compliance/RegulatoryRequirement)
+    (:foreign-key :maff-food-safety-compliance/classificationId))
+
+  (action :maff-food-safety-compliance/register-operator-entity
+    (:target :maff-food-safety-compliance/OperatorEntity)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Register a new incorporated operator entity into the compliance ontology with corporate number and procurement eligibility assessment."))
+
+  (action :maff-food-safety-compliance/classify-food-safety-category
+    (:target :maff-food-safety-compliance/FoodSafetyClassification)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Assign or update a MAFF food-safety classification record including risk level and HACCP requirement determination."))
+
+  (action :maff-food-safety-compliance/update-jas-certification-status
+    (:target :maff-food-safety-compliance/JasCertificationRecord)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Update the status of a JAS certification record (e.g., mark as active, expired, or revoked) and record audit trail."))
+
+  (action :maff-food-safety-compliance/activate-procurement-contract
+    (:target :maff-food-safety-compliance/PublicProcurementContract)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Activate a public-sector food procurement contract and initiate compliance verification workflow."))
+
+  (action :maff-food-safety-compliance/assign-compliance-governor
+    (:target :maff-food-safety-compliance/ComplianceGovernorRecord)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Assign an independent Food-Safety Compliance Governor to an operator engagement with defined start and end dates."))
+
+  (action :maff-food-safety-compliance/enforce-regulatory-requirement
+    (:target :maff-food-safety-compliance/RegulatoryRequirement)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Mark a regulatory requirement as enforced and trigger compliance verification against linked classifications."))
+
+)
