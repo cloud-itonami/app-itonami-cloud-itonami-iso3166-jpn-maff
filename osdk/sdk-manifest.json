@@ -1,0 +1,90 @@
+{
+  "ontologyRid": "ri.ontology.main.ontology.cloud-itonami-app-itonami-cloud-itonami-iso3166--v1",
+  "ontologyApiName": "cloudItonamiAppItonamiCloudItonamiIso3166JpnMaff",
+  "ontologySha256": "1d4101d6198dc0e23f1e0dc7355713343f9205b9e0282d8b82c0c570c106cec0",
+  "ontologyMetadataSha256": "e946bd736efe82e82e901c1bec111189f5cdcd1e11ad39aed8779d28570a5a28",
+  "sdkTreeSha256": "c87e97f2f34b8e44aa5cc4efb3e40e41ebaf43ccc166d8a6984354339a37aee9",
+  "fileCount": 20,
+  "files": [
+    {
+      "path": "sdk/OntologyMetadata.ts",
+      "sha256": "254def33db9a02d1a9dcd8cd117682cc8d97e4f81b9d7df8ba4dc3c7f8928c24"
+    },
+    {
+      "path": "sdk/index.ts",
+      "sha256": "9f09302291b2200500e695350d45dac7ce382e57a311472e6b743f5844f35a11"
+    },
+    {
+      "path": "sdk/ontology/actions.ts",
+      "sha256": "298d42cb59542263a626904402f98b88b98012b60360139125db4cd49e73fa9a"
+    },
+    {
+      "path": "sdk/ontology/actions/activateProcurementContract.ts",
+      "sha256": "ad0b905da291c8a9bfaa04720e271412f35fc835c45b87100dc6ead83a515a73"
+    },
+    {
+      "path": "sdk/ontology/actions/assignComplianceGovernor.ts",
+      "sha256": "7027b94a9e968016477733c5040438501808a1dc3d06f9b43bec28bf36c3d0cd"
+    },
+    {
+      "path": "sdk/ontology/actions/classifyFoodSafetyCategory.ts",
+      "sha256": "90cb8fbde9e28be71f4176f3661ba26cb221aef28c7e7ca53a10259ab66c6905"
+    },
+    {
+      "path": "sdk/ontology/actions/enforceRegulatoryRequirement.ts",
+      "sha256": "a88702a70b61337fa11c409d6080a3d123114deebcf1ced99398c36ef635474a"
+    },
+    {
+      "path": "sdk/ontology/actions/registerOperatorEntity.ts",
+      "sha256": "d3aace63a7f6f7bffb89b50a4f230bc2a051942cf198d5b1b92a6961b1b2ef9c"
+    },
+    {
+      "path": "sdk/ontology/actions/updateJasCertificationStatus.ts",
+      "sha256": "5a846557a603608200fa941779103947982b7290056a607c11c6d9d531a9559d"
+    },
+    {
+      "path": "sdk/ontology/agents.ts",
+      "sha256": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881"
+    },
+    {
+      "path": "sdk/ontology/interfaces.ts",
+      "sha256": "880015bae18831f601d8d4b2bac91a534e2cc2b1b79c6e75658dbf90cf86e3b5"
+    },
+    {
+      "path": "sdk/ontology/interfaces/DomainGovernedArtifact.ts",
+      "sha256": "b42a5636f4d466731fbee4eec2da611964140298c9165f3ba21bc3bb449b92ec"
+    },
+    {
+      "path": "sdk/ontology/objects.ts",
+      "sha256": "a2cff64892b51c0eae972b934383c79d9c0a9b4a81a5f12efe0c7c5daa31f2f1"
+    },
+    {
+      "path": "sdk/ontology/objects/ComplianceGovernorRecord.ts",
+      "sha256": "fead73027dd3b7676a30327f7c0955e1c92a6394166b90a974a62c8545cfbaba"
+    },
+    {
+      "path": "sdk/ontology/objects/FoodSafetyClassification.ts",
+      "sha256": "b0a4d105d87dfc290cd72af14854c01dd8e02a35b0b7d4e80e40f71f1b5d13be"
+    },
+    {
+      "path": "sdk/ontology/objects/JasCertificationRecord.ts",
+      "sha256": "74d11008e1d3cdf434d6b8b3ae8a5545bcf0fe11dc8c286a6c42855d5df632cd"
+    },
+    {
+      "path": "sdk/ontology/objects/OperatorEntity.ts",
+      "sha256": "1da9692c97282851f28efbb73d52465425622d6bc0ef6b196bc680d7a965ef4c"
+    },
+    {
+      "path": "sdk/ontology/objects/PublicProcurementContract.ts",
+      "sha256": "f650d3090d3ef1eda042efe7035d502cb10f99337790616c5002c1b1b3c13134"
+    },
+    {
+      "path": "sdk/ontology/objects/RegulatoryRequirement.ts",
+      "sha256": "d5f6152149f7418da851734e251c1783db76e277fb54f3f1be603e3b60dbdd3f"
+    },
+    {
+      "path": "sdk/ontology/queries.ts",
+      "sha256": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881"
+    }
+  ]
+}
