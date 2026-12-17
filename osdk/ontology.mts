@@ -1,7 +1,12 @@
 import {
+  type InterfaceType,
+  type ObjectType,
+  OntologyEntityTypeEnum,
   defineCreateObjectAction,
   defineLink,
   defineObject,
+  importOntologyEntity,
+  importSharedPropertyType,
 } from "@osdk/maker";
 
 const str = () => ({ type: "string" as const });
@@ -29,293 +34,327 @@ const reqChoice = (values: readonly string[]) => ({
   allowedValues: oneOf(values),
 });
 
-// Governance shell: west-manifest gov/DomainGovernedArtifact from ./governance-core.mts (codex:awai-network-oac-wave4),
-// instead of a per-repository copy.
-import {
-  domainGovernedArtifact,
-  governedInterfaceMapping,
-  sptEgressPermitted,
-  sptExecutionMode,
-  sptGovernanceStatus,
-  sptValidationDigest,
-} from "./governance-core.mts";
+// Canonical SharedPropertyTypes imported from com-junkawasaki/west-manifest governance-core (zero local duplication)
+export const sptValidationDigest = importSharedPropertyType({
+  apiName: "validationDigest",
+  packageName: "gov",
+  typeHint: "string",
+});
+export const sptExecutionMode = importSharedPropertyType({
+  apiName: "executionMode",
+  packageName: "gov",
+  typeHint: "string",
+});
+export const sptEgressPermitted = importSharedPropertyType({
+  apiName: "egressPermitted",
+  packageName: "gov",
+  typeHint: "boolean",
+});
+export const sptGovernanceStatus = importSharedPropertyType({
+  apiName: "governanceStatus",
+  packageName: "gov",
+  typeHint: "string",
+});
 
-export { domainGovernedArtifact, sptEgressPermitted, sptExecutionMode, sptGovernanceStatus, sptValidationDigest };
+// Canonical InterfaceType imported from west-manifest.governance-core
+export const extDomainGovernedArtifact = {
+  __type: OntologyEntityTypeEnum.INTERFACE_TYPE,
+  apiName: "gov.DomainGovernedArtifact",
+  displayMetadata: {
+    displayName: "DomainGovernedArtifact",
+    description: "Canonical governed artifact interface imported from west-manifest governance-core.",
+  },
+  status: { type: "active" as const },
+  extendsInterfaces: [],
+  links: [],
+  propertiesV2: {
+    "gov.validationDigest": { required: true, sharedPropertyType: sptValidationDigest },
+    "gov.executionMode": { required: true, sharedPropertyType: sptExecutionMode },
+    "gov.egressPermitted": { required: true, sharedPropertyType: sptEgressPermitted },
+    "gov.governanceStatus": { required: true, sharedPropertyType: sptGovernanceStatus },
+  },
+  propertiesV3: {
+    "gov.validationDigest": { required: true, sharedPropertyType: sptValidationDigest },
+    "gov.executionMode": { required: true, sharedPropertyType: sptExecutionMode },
+    "gov.egressPermitted": { required: true, sharedPropertyType: sptEgressPermitted },
+    "gov.governanceStatus": { required: true, sharedPropertyType: sptGovernanceStatus },
+  },
+} as const;
+importOntologyEntity(extDomainGovernedArtifact as unknown as Parameters<typeof importOntologyEntity>[0]);
 
-const interfaceMapping = governedInterfaceMapping;
+// Canonical parent ObjectTypes imported for cross-ontology defineLink
+export const extRepositoryAnchor = {
+  __type: OntologyEntityTypeEnum.OBJECT_TYPE,
+  apiName: "gov.RepositoryAnchor",
+  displayName: "Repository Anchor",
+  pluralDisplayName: "Repository Anchors",
+  primaryKeyPropertyApiName: "repoId",
+  titlePropertyApiName: "repoId",
+  properties: [
+    { apiName: "repoId", type: "string", displayName: "Repository ID" },
+    { apiName: "org", type: "string", displayName: "Owned Organization" },
+    { apiName: "verificationState", type: "string", displayName: "Verification State" },
+  ],
+} as const;
+importOntologyEntity(extRepositoryAnchor as unknown as Parameters<typeof importOntologyEntity>[0]);
 
-export const objOperatorEntity = defineObject({
-  apiName: "OperatorEntity",
-  displayName: "Operator Entity",
-  pluralDisplayName: "Operator Entitys",
-  description: "An already-incorporated business entity that supplies food, agricultural, or forestry products/services under a MAFF-governed public-sector contract.",
-  primaryKeyPropertyApiName: "entityId",
-  titlePropertyApiName: "entityId",
+export const extCanonicalParent = {
+  __type: OntologyEntityTypeEnum.OBJECT_TYPE,
+  apiName: "oac.BunruiTaikeiScheme",
+  displayName: "Bunrui Taikei Scheme",
+  pluralDisplayName: "Bunrui Taikei Schemes",
+  primaryKeyPropertyApiName: "schemeId",
+  titlePropertyApiName: "schemeId",
+  properties: [
+    { apiName: "schemeId", type: "string", displayName: "Canonical Parent ID" },
+    { apiName: "canonicalCode", type: "string", displayName: "Canonical Code" },
+  ],
+} as const;
+importOntologyEntity(extCanonicalParent as unknown as Parameters<typeof importOntologyEntity>[0]);
+
+const interfaceMapping = [
+  {
+    implements: extDomainGovernedArtifact as unknown as InterfaceType,
+    propertyMapping: [
+      { interfaceProperty: "gov.validationDigest", mapsTo: "validationDigest" },
+      { interfaceProperty: "gov.executionMode", mapsTo: "executionMode" },
+      { interfaceProperty: "gov.egressPermitted", mapsTo: "egressPermitted" },
+      { interfaceProperty: "gov.governanceStatus", mapsTo: "governanceStatus" },
+    ],
+  },
+];
+
+export const objIso3166JpnMaffSchemeEntry = defineObject({
+  apiName: "Iso3166JpnMaffSchemeEntry",
+  displayName: "ISO3166-JPN-MAFF Scheme Entry",
+  pluralDisplayName: "ISO3166-JPN-MAFF Scheme Entrys",
+  description: "Confirmed canonical scheme entry aligned to oac.BunruiTaikeiScheme (ISO3166-JPN-MAFF).",
+  primaryKeyPropertyApiName: "schemeEntryId",
+  titlePropertyApiName: "schemeEntryId",
   implementsInterfaces: interfaceMapping,
   properties: {
-    entityId: str(),
-    legalName: str(),
-    corporateNumber: str(),
-    registrationDate: ts(),
-    isPublicProcurementEligible: bool(),
-    governorId: str(),
-    validationDigest: str(),
-    executionMode: str(),
-    egressPermitted: bool(),
-    governanceStatus: str(),
+    schemeEntryId: str(),
+    schemeCode: str(),
+    canonicalParentScheme: str(),
+    codebookDigest: str(),
+    revisionLabel: str(),
+    repositoryAnchorId: str(),
+    canonicalTargetId: str(),
+    ontologyVerificationState: str(),
+    validationDigest: { type: "string" as const, sharedPropertyType: sptValidationDigest },
+    executionMode: { type: "string" as const, sharedPropertyType: sptExecutionMode },
+    egressPermitted: { type: "boolean" as const, sharedPropertyType: sptEgressPermitted },
+    governanceStatus: { type: "string" as const, sharedPropertyType: sptGovernanceStatus },
     createdAt: ts(),
     updatedAt: ts(),
   },
 });
 
-export const objFoodSafetyClassification = defineObject({
-  apiName: "FoodSafetyClassification",
-  displayName: "Food Safety Classification",
-  pluralDisplayName: "Food Safety Classifications",
-  description: "A MAFF-administered food-safety classification record determining the regulatory category and applicable requirements for a product or service.",
-  primaryKeyPropertyApiName: "classificationId",
-  titlePropertyApiName: "classificationId",
+export const objIso3166JpnMaffConceptNode = defineObject({
+  apiName: "Iso3166JpnMaffConceptNode",
+  displayName: "ISO3166-JPN-MAFF Concept Node",
+  pluralDisplayName: "ISO3166-JPN-MAFF Concept Nodes",
+  description: "Deterministic classification node implementing oac.KuniChiikiBunrui.",
+  primaryKeyPropertyApiName: "conceptNodeId",
+  titlePropertyApiName: "conceptNodeId",
   implementsInterfaces: interfaceMapping,
   properties: {
-    classificationId: str(),
-    categoryCode: str(),
-    riskLevel: int(),
-    regulationEffectiveDate: ts(),
-    isHazardAnalysisRequired: bool(),
-    entityId: str(),
-    validationDigest: str(),
-    executionMode: str(),
-    egressPermitted: bool(),
-    governanceStatus: str(),
+    conceptNodeId: str(),
+    classificationCode: str(),
+    canonicalLabel: str(),
+    hierarchyDepth: int(),
+    parentConceptCode: str(),
+    schemeEntryId: str(),
+    repositoryAnchorId: str(),
+    canonicalTargetId: str(),
+    ontologyVerificationState: str(),
+    validationDigest: { type: "string" as const, sharedPropertyType: sptValidationDigest },
+    executionMode: { type: "string" as const, sharedPropertyType: sptExecutionMode },
+    egressPermitted: { type: "boolean" as const, sharedPropertyType: sptEgressPermitted },
+    governanceStatus: { type: "string" as const, sharedPropertyType: sptGovernanceStatus },
     createdAt: ts(),
     updatedAt: ts(),
   },
 });
 
-export const objJasCertificationRecord = defineObject({
-  apiName: "JasCertificationRecord",
-  displayName: "JAS Certification Record",
-  pluralDisplayName: "JAS Certification Records",
-  description: "A record tracking Japanese Agricultural Standard (JAS, 日本農林規格) certification status for an operator's products or processes.",
-  primaryKeyPropertyApiName: "certificationId",
-  titlePropertyApiName: "certificationId",
+export const objIso3166JpnMaffCrosswalkEdge = defineObject({
+  apiName: "Iso3166JpnMaffCrosswalkEdge",
+  displayName: "ISO3166-JPN-MAFF Crosswalk Edge",
+  pluralDisplayName: "ISO3166-JPN-MAFF Crosswalk Edges",
+  description: "Deterministic typed crosswalk link connecting ISO3166-JPN-MAFF concepts to external registries.",
+  primaryKeyPropertyApiName: "crosswalkEdgeId",
+  titlePropertyApiName: "crosswalkEdgeId",
   implementsInterfaces: interfaceMapping,
   properties: {
-    certificationId: str(),
-    jasStandardCode: str(),
-    certificationStatus: str(),
-    issuedDate: ts(),
-    expiryDate: ts(),
-    auditorOrganization: str(),
-    entityId: str(),
-    validationDigest: str(),
-    executionMode: str(),
-    egressPermitted: bool(),
-    governanceStatus: str(),
+    crosswalkEdgeId: str(),
+    targetSchemeCode: str(),
+    targetConceptCode: str(),
+    mappingRelation: str(),
+    conceptNodeId: str(),
+    repositoryAnchorId: str(),
+    canonicalTargetId: str(),
+    ontologyVerificationState: str(),
+    validationDigest: { type: "string" as const, sharedPropertyType: sptValidationDigest },
+    executionMode: { type: "string" as const, sharedPropertyType: sptExecutionMode },
+    egressPermitted: { type: "boolean" as const, sharedPropertyType: sptEgressPermitted },
+    governanceStatus: { type: "string" as const, sharedPropertyType: sptGovernanceStatus },
     createdAt: ts(),
     updatedAt: ts(),
   },
 });
 
-export const objPublicProcurementContract = defineObject({
-  apiName: "PublicProcurementContract",
-  displayName: "Public Procurement Contract",
-  pluralDisplayName: "Public Procurement Contracts",
-  description: "A government food-service or institutional procurement contract under MAFF governance, such as school-meal or hospital food supply.",
-  primaryKeyPropertyApiName: "contractId",
-  titlePropertyApiName: "contractId",
+export const objIso3166JpnMaffReceipt = defineObject({
+  apiName: "Iso3166JpnMaffReceipt",
+  displayName: "ISO3166-JPN-MAFF Yataverse Receipt",
+  pluralDisplayName: "ISO3166-JPN-MAFF Yataverse Receipts",
+  description: "Content-addressed CARv2 / B2 persistence receipt for ISO3166-JPN-MAFF.",
+  primaryKeyPropertyApiName: "receiptId",
+  titlePropertyApiName: "receiptId",
   implementsInterfaces: interfaceMapping,
   properties: {
-    contractId: str(),
-    procurementAgency: str(),
-    contractValueYen: dbl(),
-    contractStartDate: ts(),
-    contractEndDate: ts(),
-    isComplianceVerified: bool(),
-    entityId: str(),
-    validationDigest: str(),
-    executionMode: str(),
-    egressPermitted: bool(),
-    governanceStatus: str(),
+    receiptId: str(),
+    rootCid: str(),
+    storageBackend: str(),
+    verifiedAt: ts(),
+    schemeEntryId: str(),
+    repositoryAnchorId: str(),
+    canonicalTargetId: str(),
+    ontologyVerificationState: str(),
+    validationDigest: { type: "string" as const, sharedPropertyType: sptValidationDigest },
+    executionMode: { type: "string" as const, sharedPropertyType: sptExecutionMode },
+    egressPermitted: { type: "boolean" as const, sharedPropertyType: sptEgressPermitted },
+    governanceStatus: { type: "string" as const, sharedPropertyType: sptGovernanceStatus },
     createdAt: ts(),
     updatedAt: ts(),
   },
 });
 
-export const objComplianceGovernorRecord = defineObject({
-  apiName: "ComplianceGovernorRecord",
-  displayName: "Compliance Governor Record",
-  pluralDisplayName: "Compliance Governor Records",
-  description: "An independent Food-Safety Compliance Governor record overseeing regulatory navigation, audit trails, and compliance decisions for a given operator engagement.",
-  primaryKeyPropertyApiName: "governorId",
-  titlePropertyApiName: "governorId",
-  implementsInterfaces: interfaceMapping,
-  properties: {
-    governorId: str(),
-    governorName: str(),
-    engagementStartDate: ts(),
-    engagementEndDate: ts(),
-    auditLedgerEntries: int(),
-    isEngagementActive: bool(),
-    validationDigest: str(),
-    executionMode: str(),
-    egressPermitted: bool(),
-    governanceStatus: str(),
-    createdAt: ts(),
-    updatedAt: ts(),
-  },
-});
-
-export const objRegulatoryRequirement = defineObject({
-  apiName: "RegulatoryRequirement",
-  displayName: "Regulatory Requirement",
-  pluralDisplayName: "Regulatory Requirements",
-  description: "A specific MAFF regulatory requirement or labeling obligation that must be satisfied for a product category or procurement contract.",
-  primaryKeyPropertyApiName: "requirementId",
-  titlePropertyApiName: "requirementId",
-  implementsInterfaces: interfaceMapping,
-  properties: {
-    requirementId: str(),
-    requirementText: str(),
-    legalBasis: str(),
-    enforcementDate: ts(),
-    isMandatory: bool(),
-    classificationId: str(),
-    validationDigest: str(),
-    executionMode: str(),
-    egressPermitted: bool(),
-    governanceStatus: str(),
-    createdAt: ts(),
-    updatedAt: ts(),
-  },
-});
-
-export const linkOperatorHasFoodSafetyClassification = defineLink({
-  apiName: "operatorHasFoodSafetyClassification",
+export const linkSchemeToConceptNodes = defineLink({
+  apiName: "schemeToConceptNodes",
   one: {
-    object: objOperatorEntity,
+    object: objIso3166JpnMaffSchemeEntry,
     metadata: {
-      apiName: "foodSafetyClassifications",
-      displayName: "foodSafetyClassifications",
-      pluralDisplayName: "foodSafetyClassifications",
+      apiName: "conceptNodes",
+      displayName: "conceptNodes",
+      pluralDisplayName: "conceptNodes",
       visibility: "NORMAL",
     },
   },
   toMany: {
-    object: objFoodSafetyClassification,
+    object: objIso3166JpnMaffConceptNode,
     metadata: {
-      apiName: "operator",
-      displayName: "operator",
-      pluralDisplayName: "operator",
+      apiName: "schemeEntry",
+      displayName: "schemeEntry",
+      pluralDisplayName: "schemeEntry",
       visibility: "NORMAL",
     },
   },
-  manyForeignKeyProperty: "entityId",
+  manyForeignKeyProperty: "schemeEntryId",
 });
 
-export const linkOperatorHoldsJasCertification = defineLink({
-  apiName: "operatorHoldsJasCertification",
+export const linkConceptToCrosswalkEdges = defineLink({
+  apiName: "conceptToCrosswalkEdges",
   one: {
-    object: objOperatorEntity,
+    object: objIso3166JpnMaffConceptNode,
     metadata: {
-      apiName: "jasCertifications",
-      displayName: "jasCertifications",
-      pluralDisplayName: "jasCertifications",
+      apiName: "crosswalkEdges",
+      displayName: "crosswalkEdges",
+      pluralDisplayName: "crosswalkEdges",
       visibility: "NORMAL",
     },
   },
   toMany: {
-    object: objJasCertificationRecord,
+    object: objIso3166JpnMaffCrosswalkEdge,
     metadata: {
-      apiName: "operator",
-      displayName: "operator",
-      pluralDisplayName: "operator",
+      apiName: "sourceConcept",
+      displayName: "sourceConcept",
+      pluralDisplayName: "sourceConcept",
       visibility: "NORMAL",
     },
   },
-  manyForeignKeyProperty: "entityId",
+  manyForeignKeyProperty: "conceptNodeId",
 });
 
-export const linkOperatorSubjectToProcurementContract = defineLink({
-  apiName: "operatorSubjectToProcurementContract",
+export const linkSchemeToReceipts = defineLink({
+  apiName: "schemeToReceipts",
   one: {
-    object: objOperatorEntity,
+    object: objIso3166JpnMaffSchemeEntry,
     metadata: {
-      apiName: "procurementContracts",
-      displayName: "procurementContracts",
-      pluralDisplayName: "procurementContracts",
+      apiName: "persistenceReceipts",
+      displayName: "persistenceReceipts",
+      pluralDisplayName: "persistenceReceipts",
       visibility: "NORMAL",
     },
   },
   toMany: {
-    object: objPublicProcurementContract,
+    object: objIso3166JpnMaffReceipt,
     metadata: {
-      apiName: "operator",
-      displayName: "operator",
-      pluralDisplayName: "operator",
+      apiName: "schemeEntry",
+      displayName: "schemeEntry",
+      pluralDisplayName: "schemeEntry",
       visibility: "NORMAL",
     },
   },
-  manyForeignKeyProperty: "entityId",
+  manyForeignKeyProperty: "schemeEntryId",
 });
 
-export const linkGovernorOverseesOperator = defineLink({
-  apiName: "governorOverseesOperator",
+export const linkToRepositoryAnchor = defineLink({
+  apiName: "iso3166JpnMaffToRepositoryAnchor",
   one: {
-    object: objComplianceGovernorRecord,
+    object: extRepositoryAnchor as unknown as ObjectType,
     metadata: {
-      apiName: "overseenOperators",
-      displayName: "overseenOperators",
-      pluralDisplayName: "overseenOperators",
+      apiName: "iso3166JpnMaffGovernedRecords",
+      displayName: "iso3166JpnMaffGovernedRecords",
+      pluralDisplayName: "iso3166JpnMaffGovernedRecords",
       visibility: "NORMAL",
     },
   },
   toMany: {
-    object: objOperatorEntity,
+    object: objIso3166JpnMaffSchemeEntry,
     metadata: {
-      apiName: "governingRecord",
-      displayName: "governingRecord",
-      pluralDisplayName: "governingRecord",
+      apiName: "repositoryAnchor",
+      displayName: "repositoryAnchor",
+      pluralDisplayName: "repositoryAnchor",
       visibility: "NORMAL",
     },
   },
-  manyForeignKeyProperty: "governorId",
+  manyForeignKeyProperty: "repositoryAnchorId",
 });
 
-export const linkClassificationImposesRequirement = defineLink({
-  apiName: "classificationImposesRequirement",
+export const linkToCanonicalParent = defineLink({
+  apiName: "iso3166JpnMaffToCanonicalParent",
   one: {
-    object: objFoodSafetyClassification,
+    object: extCanonicalParent as unknown as ObjectType,
     metadata: {
-      apiName: "imposedRequirements",
-      displayName: "imposedRequirements",
-      pluralDisplayName: "imposedRequirements",
+      apiName: "iso3166JpnMaffSchemeItems",
+      displayName: "iso3166JpnMaffSchemeItems",
+      pluralDisplayName: "iso3166JpnMaffSchemeItems",
       visibility: "NORMAL",
     },
   },
   toMany: {
-    object: objRegulatoryRequirement,
+    object: objIso3166JpnMaffSchemeEntry,
     metadata: {
-      apiName: "classification",
-      displayName: "classification",
-      pluralDisplayName: "classification",
+      apiName: "canonicalScheme",
+      displayName: "canonicalScheme",
+      pluralDisplayName: "canonicalScheme",
       visibility: "NORMAL",
     },
   },
-  manyForeignKeyProperty: "classificationId",
+  manyForeignKeyProperty: "canonicalTargetId",
 });
 
-export const actionRegisterOperatorEntity = defineCreateObjectAction({
-  objectType: objOperatorEntity,
-  apiName: "register-operator-entity",
-  displayName: "Register Operator Entity",
-  description: "Register a new incorporated operator entity into the compliance ontology with corporate number and procurement eligibility assessment.",
+export const actionConfirmTaxonomyScheme = defineCreateObjectAction({
+  objectType: objIso3166JpnMaffSchemeEntry,
+  apiName: "confirm-taxonomy-scheme",
+  displayName: "Confirm Taxonomy Scheme",
+  description: "Confirm ISO3166-JPN-MAFF scheme linkage to itonami .kotoba with VALIDATE_ONLY dry-run.",
   status: "active",
   parameterConfiguration: {
-    entityId: reqStr(),
-    legalName: reqStr(),
-    corporateNumber: reqStr(),
-    registrationDate: reqTs(),
+    schemeEntryId: reqStr(),
+    schemeCode: reqStr(),
+    canonicalParentScheme: reqStr(),
+    codebookDigest: reqStr(),
     egressPermitted: reqBool(),
     executionMode: reqChoice(["VALIDATE_ONLY", "VALIDATE_AND_EXECUTE"]),
     validationDigest: reqStr(),
@@ -324,17 +363,17 @@ export const actionRegisterOperatorEntity = defineCreateObjectAction({
   },
 });
 
-export const actionClassifyFoodSafetyCategory = defineCreateObjectAction({
-  objectType: objFoodSafetyClassification,
-  apiName: "classify-food-safety-category",
-  displayName: "Classify Food Safety Category",
-  description: "Assign or update a MAFF food-safety classification record including risk level and HACCP requirement determination.",
+export const actionRegisterConceptNode = defineCreateObjectAction({
+  objectType: objIso3166JpnMaffConceptNode,
+  apiName: "register-concept-node",
+  displayName: "Register Concept Node",
+  description: "Deterministically register a ISO3166-JPN-MAFF concept node from the official codebook.",
   status: "active",
   parameterConfiguration: {
-    classificationId: reqStr(),
-    categoryCode: reqStr(),
-    riskLevel: reqInt(),
-    regulationEffectiveDate: reqTs(),
+    conceptNodeId: reqStr(),
+    classificationCode: reqStr(),
+    canonicalLabel: reqStr(),
+    hierarchyDepth: reqInt(),
     egressPermitted: reqBool(),
     executionMode: reqChoice(["VALIDATE_ONLY", "VALIDATE_AND_EXECUTE"]),
     validationDigest: reqStr(),
@@ -343,74 +382,17 @@ export const actionClassifyFoodSafetyCategory = defineCreateObjectAction({
   },
 });
 
-export const actionUpdateJasCertificationStatus = defineCreateObjectAction({
-  objectType: objJasCertificationRecord,
-  apiName: "update-jas-certification-status",
-  displayName: "Update JAS Certification Status",
-  description: "Update the status of a JAS certification record (e.g., mark as active, expired, or revoked) and record audit trail.",
+export const actionRecordCrosswalkEdge = defineCreateObjectAction({
+  objectType: objIso3166JpnMaffCrosswalkEdge,
+  apiName: "record-crosswalk-edge",
+  displayName: "Record Crosswalk Edge",
+  description: "Record a verified crosswalk edge from ISO3166-JPN-MAFF.",
   status: "active",
   parameterConfiguration: {
-    certificationId: reqStr(),
-    jasStandardCode: reqStr(),
-    certificationStatus: reqStr(),
-    issuedDate: reqTs(),
-    egressPermitted: reqBool(),
-    executionMode: reqChoice(["VALIDATE_ONLY", "VALIDATE_AND_EXECUTE"]),
-    validationDigest: reqStr(),
-    governanceStatus: reqChoice(["admitted", "passed", "recorded", "blocked"]),
-    createdAt: reqTs(),
-  },
-});
-
-export const actionActivateProcurementContract = defineCreateObjectAction({
-  objectType: objPublicProcurementContract,
-  apiName: "activate-procurement-contract",
-  displayName: "Activate Procurement Contract",
-  description: "Activate a public-sector food procurement contract and initiate compliance verification workflow.",
-  status: "active",
-  parameterConfiguration: {
-    contractId: reqStr(),
-    procurementAgency: reqStr(),
-    contractValueYen: reqDbl(),
-    contractStartDate: reqTs(),
-    egressPermitted: reqBool(),
-    executionMode: reqChoice(["VALIDATE_ONLY", "VALIDATE_AND_EXECUTE"]),
-    validationDigest: reqStr(),
-    governanceStatus: reqChoice(["admitted", "passed", "recorded", "blocked"]),
-    createdAt: reqTs(),
-  },
-});
-
-export const actionAssignComplianceGovernor = defineCreateObjectAction({
-  objectType: objComplianceGovernorRecord,
-  apiName: "assign-compliance-governor",
-  displayName: "Assign Compliance Governor",
-  description: "Assign an independent Food-Safety Compliance Governor to an operator engagement with defined start and end dates.",
-  status: "active",
-  parameterConfiguration: {
-    governorId: reqStr(),
-    governorName: reqStr(),
-    engagementStartDate: reqTs(),
-    engagementEndDate: reqTs(),
-    egressPermitted: reqBool(),
-    executionMode: reqChoice(["VALIDATE_ONLY", "VALIDATE_AND_EXECUTE"]),
-    validationDigest: reqStr(),
-    governanceStatus: reqChoice(["admitted", "passed", "recorded", "blocked"]),
-    createdAt: reqTs(),
-  },
-});
-
-export const actionEnforceRegulatoryRequirement = defineCreateObjectAction({
-  objectType: objRegulatoryRequirement,
-  apiName: "enforce-regulatory-requirement",
-  displayName: "Enforce Regulatory Requirement",
-  description: "Mark a regulatory requirement as enforced and trigger compliance verification against linked classifications.",
-  status: "active",
-  parameterConfiguration: {
-    requirementId: reqStr(),
-    requirementText: reqStr(),
-    legalBasis: reqStr(),
-    enforcementDate: reqTs(),
+    crosswalkEdgeId: reqStr(),
+    targetSchemeCode: reqStr(),
+    targetConceptCode: reqStr(),
+    mappingRelation: reqStr(),
     egressPermitted: reqBool(),
     executionMode: reqChoice(["VALIDATE_ONLY", "VALIDATE_AND_EXECUTE"]),
     validationDigest: reqStr(),

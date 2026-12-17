@@ -1,6 +1,6 @@
-export { ComplianceGovernorRecord } from './objects/ComplianceGovernorRecord.js';
-export { FoodSafetyClassification } from './objects/FoodSafetyClassification.js';
-export { JasCertificationRecord } from './objects/JasCertificationRecord.js';
-export { OperatorEntity } from './objects/OperatorEntity.js';
-export { PublicProcurementContract } from './objects/PublicProcurementContract.js';
-export { RegulatoryRequirement } from './objects/RegulatoryRequirement.js';
+export { RepositoryAnchor } from './objects/RepositoryAnchor.js';
+export { Iso3166JpnMaffConceptNode } from './objects/Iso3166JpnMaffConceptNode.js';
+export { Iso3166JpnMaffCrosswalkEdge } from './objects/Iso3166JpnMaffCrosswalkEdge.js';
+export { Iso3166JpnMaffReceipt } from './objects/Iso3166JpnMaffReceipt.js';
+export { Iso3166JpnMaffSchemeEntry } from './objects/Iso3166JpnMaffSchemeEntry.js';
+export { BunruiTaikeiScheme } from './objects/BunruiTaikeiScheme.js';
