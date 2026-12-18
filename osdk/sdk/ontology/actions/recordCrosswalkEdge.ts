@@ -8,25 +8,19 @@ import type {
 } from '@osdk/client';
 import { $osdkMetadata } from '../../OntologyMetadata.js';
 
-export namespace updateJasCertificationStatus {
+export namespace recordCrosswalkEdge {
   // Represents the definition of the parameters for the action
   export type ParamsDefinition = {
-    auditorOrganization: {
-      displayName: 'AuditorOrganization';
+    canonicalTargetId: {
+      displayName: 'CanonicalTargetId';
       multiplicity: false;
       nullable: true;
       type: 'string';
     };
-    certificationId: {
-      displayName: 'CertificationId';
+    conceptNodeId: {
+      displayName: 'ConceptNodeId';
       multiplicity: false;
-      nullable: false;
-      type: 'string';
-    };
-    certificationStatus: {
-      displayName: 'CertificationStatus';
-      multiplicity: false;
-      nullable: false;
+      nullable: true;
       type: 'string';
     };
     createdAt: {
@@ -35,17 +29,17 @@ export namespace updateJasCertificationStatus {
       nullable: false;
       type: 'timestamp';
     };
+    crosswalkEdgeId: {
+      displayName: 'CrosswalkEdgeId';
+      multiplicity: false;
+      nullable: false;
+      type: 'string';
+    };
     egressPermitted: {
       displayName: 'EgressPermitted';
       multiplicity: false;
       nullable: false;
       type: 'boolean';
-    };
-    entityId: {
-      displayName: 'EntityId';
-      multiplicity: false;
-      nullable: true;
-      type: 'string';
     };
     executionMode: {
       displayName: 'ExecutionMode';
@@ -53,26 +47,38 @@ export namespace updateJasCertificationStatus {
       nullable: false;
       type: 'string';
     };
-    expiryDate: {
-      displayName: 'ExpiryDate';
-      multiplicity: false;
-      nullable: true;
-      type: 'timestamp';
-    };
     governanceStatus: {
       displayName: 'GovernanceStatus';
       multiplicity: false;
       nullable: false;
       type: 'string';
     };
-    issuedDate: {
-      displayName: 'IssuedDate';
+    mappingRelation: {
+      displayName: 'MappingRelation';
       multiplicity: false;
       nullable: false;
-      type: 'timestamp';
+      type: 'string';
     };
-    jasStandardCode: {
-      displayName: 'JasStandardCode';
+    ontologyVerificationState: {
+      displayName: 'OntologyVerificationState';
+      multiplicity: false;
+      nullable: true;
+      type: 'string';
+    };
+    repositoryAnchorId: {
+      displayName: 'RepositoryAnchorId';
+      multiplicity: false;
+      nullable: true;
+      type: 'string';
+    };
+    targetConceptCode: {
+      displayName: 'TargetConceptCode';
+      multiplicity: false;
+      nullable: false;
+      type: 'string';
+    };
+    targetSchemeCode: {
+      displayName: 'TargetSchemeCode';
       multiplicity: false;
       nullable: false;
       type: 'string';
@@ -92,30 +98,32 @@ export namespace updateJasCertificationStatus {
   };
 
   /**
-   * Update the status of a JAS certification record (e.g., mark as active, expired, or revoked) and record audit trail.
+   * Record a verified crosswalk edge from ISO3166-JPN-MAFF.
    */
   export interface Params {
-    readonly auditorOrganization?: ActionParam.PrimitiveType<'string'> | null;
+    readonly canonicalTargetId?: ActionParam.PrimitiveType<'string'> | null;
 
-    readonly certificationId: ActionParam.PrimitiveType<'string'>;
-
-    readonly certificationStatus: ActionParam.PrimitiveType<'string'>;
+    readonly conceptNodeId?: ActionParam.PrimitiveType<'string'> | null;
 
     readonly createdAt: ActionParam.PrimitiveType<'timestamp'>;
 
-    readonly egressPermitted: ActionParam.PrimitiveType<'boolean'>;
+    readonly crosswalkEdgeId: ActionParam.PrimitiveType<'string'>;
 
-    readonly entityId?: ActionParam.PrimitiveType<'string'> | null;
+    readonly egressPermitted: ActionParam.PrimitiveType<'boolean'>;
 
     readonly executionMode: ActionParam.PrimitiveType<'string'>;
 
-    readonly expiryDate?: ActionParam.PrimitiveType<'timestamp'> | null;
-
     readonly governanceStatus: ActionParam.PrimitiveType<'string'>;
 
-    readonly issuedDate: ActionParam.PrimitiveType<'timestamp'>;
+    readonly mappingRelation: ActionParam.PrimitiveType<'string'>;
 
-    readonly jasStandardCode: ActionParam.PrimitiveType<'string'>;
+    readonly ontologyVerificationState?: ActionParam.PrimitiveType<'string'> | null;
+
+    readonly repositoryAnchorId?: ActionParam.PrimitiveType<'string'> | null;
+
+    readonly targetConceptCode: ActionParam.PrimitiveType<'string'>;
+
+    readonly targetSchemeCode: ActionParam.PrimitiveType<'string'>;
 
     readonly updatedAt?: ActionParam.PrimitiveType<'timestamp'> | null;
 
@@ -125,69 +133,70 @@ export namespace updateJasCertificationStatus {
   // Represents a fqn of the action
   export interface Signatures {
     /**
-     * Update the status of a JAS certification record (e.g., mark as active, expired, or revoked) and record audit trail.
+     * Record a verified crosswalk edge from ISO3166-JPN-MAFF.
      */
     applyAction<OP extends ApplyActionOptions>(
-      args: updateJasCertificationStatus.Params,
+      args: recordCrosswalkEdge.Params,
       options?: OP,
     ): Promise<ActionReturnTypeForOptions<OP>>;
 
     batchApplyAction<OP extends ApplyBatchActionOptions>(
-      args: ReadonlyArray<updateJasCertificationStatus.Params>,
+      args: ReadonlyArray<recordCrosswalkEdge.Params>,
       options?: OP,
     ): Promise<ActionReturnTypeForOptions<OP>>;
   }
 }
 
 /**
- * Update the status of a JAS certification record (e.g., mark as active, expired, or revoked) and record audit trail.
+ * Record a verified crosswalk edge from ISO3166-JPN-MAFF.
  *
  * **Note on null values:** _For optional parameters, explicitly providing a null value instead of undefined
  * can change the behavior of the applied action. If prefills are configured, null prevents them
  * from being applied. If a parameter modifies an object's property, null will clear the data from
  * the object, whereas undefined would not modify that property._
- * @param {ActionParam.PrimitiveType<"string">} [auditorOrganization]
- * @param {ActionParam.PrimitiveType<"string">} certificationId
- * @param {ActionParam.PrimitiveType<"string">} certificationStatus
+ * @param {ActionParam.PrimitiveType<"string">} [canonicalTargetId]
+ * @param {ActionParam.PrimitiveType<"string">} [conceptNodeId]
  * @param {ActionParam.PrimitiveType<"timestamp">} createdAt
+ * @param {ActionParam.PrimitiveType<"string">} crosswalkEdgeId
  * @param {ActionParam.PrimitiveType<"boolean">} egressPermitted
- * @param {ActionParam.PrimitiveType<"string">} [entityId]
  * @param {ActionParam.PrimitiveType<"string">} executionMode
- * @param {ActionParam.PrimitiveType<"timestamp">} [expiryDate]
  * @param {ActionParam.PrimitiveType<"string">} governanceStatus
- * @param {ActionParam.PrimitiveType<"timestamp">} issuedDate
- * @param {ActionParam.PrimitiveType<"string">} jasStandardCode
+ * @param {ActionParam.PrimitiveType<"string">} mappingRelation
+ * @param {ActionParam.PrimitiveType<"string">} [ontologyVerificationState]
+ * @param {ActionParam.PrimitiveType<"string">} [repositoryAnchorId]
+ * @param {ActionParam.PrimitiveType<"string">} targetConceptCode
+ * @param {ActionParam.PrimitiveType<"string">} targetSchemeCode
  * @param {ActionParam.PrimitiveType<"timestamp">} [updatedAt]
  * @param {ActionParam.PrimitiveType<"string">} validationDigest
  */
-export interface updateJasCertificationStatus extends ActionDefinition<updateJasCertificationStatus.Signatures> {
+export interface recordCrosswalkEdge extends ActionDefinition<recordCrosswalkEdge.Signatures> {
   __DefinitionMetadata?: {
-    apiName: 'updateJasCertificationStatus';
-    description: 'Update the status of a JAS certification record (e.g., mark as active, expired, or revoked) and record audit trail.';
-    displayName: 'Update JAS Certification Status';
+    apiName: 'recordCrosswalkEdge';
+    description: 'Record a verified crosswalk edge from ISO3166-JPN-MAFF.';
+    displayName: 'Record Crosswalk Edge';
     modifiedEntities: {
-      JasCertificationRecord: {
+      Iso3166JpnMaffCrosswalkEdge: {
         created: true;
         modified: false;
       };
     };
-    parameters: updateJasCertificationStatus.ParamsDefinition;
-    rid: 'ri.action.update-jas-certification-status';
+    parameters: recordCrosswalkEdge.ParamsDefinition;
+    rid: 'ri.action.record-crosswalk-edge';
     status: 'ACTIVE';
     type: 'action';
-    unsanitizedApiName: 'update-jas-certification-status';
+    unsanitizedApiName: 'record-crosswalk-edge';
 
-    signatures: updateJasCertificationStatus.Signatures;
+    signatures: recordCrosswalkEdge.Signatures;
   };
-  apiName: 'updateJasCertificationStatus';
+  apiName: 'recordCrosswalkEdge';
   type: 'action';
-  unsanitizedApiName: 'update-jas-certification-status';
+  unsanitizedApiName: 'record-crosswalk-edge';
   osdkMetadata: typeof $osdkMetadata;
 }
 
-export const updateJasCertificationStatus: updateJasCertificationStatus = {
-  apiName: 'updateJasCertificationStatus',
+export const recordCrosswalkEdge: recordCrosswalkEdge = {
+  apiName: 'recordCrosswalkEdge',
   type: 'action',
-  unsanitizedApiName: 'update-jas-certification-status',
+  unsanitizedApiName: 'record-crosswalk-edge',
   osdkMetadata: $osdkMetadata,
 };
